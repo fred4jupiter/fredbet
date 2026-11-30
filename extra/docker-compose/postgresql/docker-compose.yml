@@ -21,7 +21,7 @@ services:
       retries: 10
       start_period: 10s
   databasus:
-    image: databasus/databasus:v3.64.0
+    image: databasus/databasus:v3.73.1
     depends_on:
       postgres:
         condition: service_healthy
@@ -29,6 +29,58 @@ services:
       - "4005:4005"
     volumes:
       - databasus-vol:/databasus-data
+  minio:
+    # MinIO no longer publishes images on Docker Hub; Chainguard builds it from source (free tier: latest only)
+    image: cgr.dev/chainguard/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    user: root
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # web console
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio-vol:/data
+  databasus-init:
+    # One-shot container: creates the bucket in MinIO and the S3 backup job in Databasus
+    image: alpine:3.22
+    depends_on:
+      databasus:
+        condition: service_started
+      minio:
+        condition: service_started
+    restart: "no"
+    volumes:
+      - ./databasus-setup.sh:/databasus-setup.sh:ro
+    environment:
+      DATABASUS_URL: http://databasus:4005
+      STORAGE_TYPE: s3
+      S3_BUCKET: fredbet-backups
+      S3_ACCESS_KEY: minioadmin
+      S3_SECRET_KEY: minioadmin
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: us-east-1
+      S3_PREFIX: fredbet
+      S3_VIRTUAL_HOSTED: "false"
+      S3_SKIP_TLS_VERIFY: "false"
+      S3_STORAGE_CLASS: ""
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        apk add --no-cache bash curl jq >/dev/null
+        echo "Waiting for MinIO ..."
+        until curl -fsS "$$S3_ENDPOINT/minio/health/live" >/dev/null 2>&1; do sleep 2; done
+        status=$$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
+          --aws-sigv4 "aws:amz:$$S3_REGION:s3" --user "$$S3_ACCESS_KEY:$$S3_SECRET_KEY" \
+          "$$S3_ENDPOINT/$$S3_BUCKET")
+        case "$$status" in
+          200) echo "Created bucket $$S3_BUCKET" ;;
+          409) echo "Bucket $$S3_BUCKET already exists" ;;
+          *) echo "ERROR: creating bucket $$S3_BUCKET failed with HTTP $$status" >&2; exit 1 ;;
+        esac
+        exec bash /databasus-setup.sh
   cloudbeaver:
     image: dbeaver/cloudbeaver:26.2.3
     depends_on:
@@ -47,7 +99,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "8080:8080"
+      - "8080"
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/fredbetdb
       - SPRING_DATASOURCE_USERNAME=fred
@@ -56,4 +108,5 @@ services:
 volumes:
   postgres-vol:
   databasus-vol:
+  minio-vol:
   cloudbeaver-vol:
