@@ -18,6 +18,21 @@ You can login to Databasus for backup configuration on http://localhost:4005.
 
 You can login to CloudBeaver to browse and query the database on http://localhost:8978.
 
+You can login to the MinIO console on http://localhost:9001 (`minioadmin` / `minioadmin`) to see the backup files.
+
+## Automatic S3 backup with MinIO
+
+On `docker compose up -d` the one-shot container `databasus-init` creates the bucket `fredbet-backups` in MinIO
+and then runs `databasus-setup.sh` (see below) to create a daily S3 backup job in Databasus. The settings are
+the environment variables of `databasus-init` in `docker-compose.yml`. Its output shows what was done:
+
+    docker compose logs databasus-init
+
+The container exits after the setup. Run it again with `docker compose up databasus-init`.
+If you already created a Databasus admin user in the UI, set `DATABASUS_ADMIN_EMAIL` and `DATABASUS_ADMIN_PASSWORD`
+of `databasus-init` to that user. If the database already backs up to another storage, the init container stops
+with an error, because switching deletes the existing backups (see below); set `CONFIRM_STORAGE_SWITCH: "true"` to switch.
+
 ## Backup setup with Databasus
 
 The script `databasus-setup.sh` configures a daily backup job for the `fredbetdb` database in Databasus via its REST API,
