@@ -8,11 +8,15 @@ This is a simple example using FredBet with PostgreSQL database.
 
 ## Access
 
-You can login to FredBet on http://localhost:8080.
+FredBet is published on a random host port. Look it up with
+
+    docker compose port fredbet 8080
+
+and login to FredBet on the printed address, e.g. http://localhost:32768.
 
 You can login to Databasus for backup configuration on http://localhost:4005.
 
-You can login to CloudBeaver for backup configuration on http://localhost:8978.
+You can login to CloudBeaver to browse and query the database on http://localhost:8978.
 
 ## Backup setup with Databasus
 
