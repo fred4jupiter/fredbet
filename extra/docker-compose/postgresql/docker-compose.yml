@@ -21,7 +21,7 @@ services:
       retries: 10
       start_period: 10s
   databasus:
-    image: databasus/databasus:v3.64.0
+    image: databasus/databasus:v3.73.1
     depends_on:
       postgres:
         condition: service_healthy
@@ -47,7 +47,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "8080:8080"
+      - "8080"
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/fredbetdb
       - SPRING_DATASOURCE_USERNAME=fred
