@@ -2,11 +2,6 @@
     font-size: 15px;
 }
 
-/* keep the line even without group or venue, so all headers have the same height */
-.group-label:empty::before {
-    content: "\00a0";
-}
-
 /* framed box around the bet, the result and the points of a match */
 .score-group {
     display: flex;
