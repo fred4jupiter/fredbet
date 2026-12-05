@@ -6,6 +6,7 @@ import de.fred4jupiter.fredbet.csvimport.CsvImportField;
 import de.fred4jupiter.fredbet.csvimport.CsvTable;
 import de.fred4jupiter.fredbet.csvimport.MatchCsvImportResult;
 import de.fred4jupiter.fredbet.csvimport.MatchCsvImportService;
+import de.fred4jupiter.fredbet.data.DataService;
 import de.fred4jupiter.fredbet.security.FredBetPermission;
 import de.fred4jupiter.fredbet.web.WebMessageUtil;
 import org.slf4j.Logger;
@@ -52,9 +53,12 @@ public class MatchCsvImportController {
 
     private final WebMessageUtil webMessageUtil;
 
-    public MatchCsvImportController(MatchCsvImportService matchCsvImportService, WebMessageUtil webMessageUtil) {
+    private final DataService dataService;
+
+    public MatchCsvImportController(MatchCsvImportService matchCsvImportService, WebMessageUtil webMessageUtil, DataService dataService) {
         this.matchCsvImportService = matchCsvImportService;
         this.webMessageUtil = webMessageUtil;
+        this.dataService = dataService;
     }
 
     /**
@@ -139,6 +143,14 @@ public class MatchCsvImportController {
     @GetMapping("/reset")
     public String reset(SessionStatus sessionStatus) {
         sessionStatus.setComplete();
+        return REDIRECT_TO_PAGE;
+    }
+
+    @GetMapping("/deleteAllBetsAndMatches")
+    public String deleteAllBetsAndMatches(RedirectAttributes redirect) {
+        dataService.deleteAllBetsMatchesAndTeams();
+
+        webMessageUtil.addInfoMsg(redirect, "datacreation.msg.info.allBetsAndMatchesDeleted");
         return REDIRECT_TO_PAGE;
     }
 

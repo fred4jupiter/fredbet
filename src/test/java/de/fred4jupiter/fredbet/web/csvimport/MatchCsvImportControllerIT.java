@@ -84,6 +84,21 @@ public class MatchCsvImportControllerIT {
     }
 
     @Test
+    public void pageShowsDeleteAllButton() {
+        assertThat(mvc.get().uri("/csvimport"))
+            .hasStatusOk()
+            .bodyText().contains("Delete all bets, matches and teams");
+    }
+
+    @Test
+    public void deleteAllBetsAndMatchesRedirectsToPage() {
+        MvcTestResult result = mvc.get().uri("/csvimport/deleteAllBetsAndMatches").exchange();
+
+        assertThat(result).hasStatus3xxRedirection().hasRedirectedUrl("/csvimport");
+        assertThat(result).flash().hasSize(1);
+    }
+
+    @Test
     @WithMockUser
     public void notAllowedForNormalUsers() {
         assertThat(mvc.get().uri("/csvimport")).hasStatus(HttpStatus.FORBIDDEN);
